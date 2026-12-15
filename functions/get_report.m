@@ -1,5 +1,5 @@
-function tab = l2_report(labels,W,muRef,SigmaRef,rfAnnual,cutoff)
-    %L2_REPORT Evaluate every candidate with ONE reference model.
+function tab = get_report(labels,W,muRef,SigmaRef,rfAnnual,cutoff)
+    %GET_REPORT Evaluate every candidate with ONE reference model.
     % EffectiveHoldings is CAPITAL concentration, not independent risk factors.
     if nargin<6, cutoff=0.01; end
     refReturn=(muRef(:)'*W)';
@@ -15,4 +15,6 @@ function tab = l2_report(labels,W,muRef,SigmaRef,rfAnnual,cutoff)
     if cutoff~=0.01
         tab.Properties.VariableNames{end}='PositionsAboveCutoff';
     end
+    % Weighted stand-alone volatilities divided by portfolio volatility.
+    tab.DiversificationRatio = (W' * sqrt(diag(SigmaRef))) ./ refVol;
 end
