@@ -1,7 +1,7 @@
 %% Exercise 1 - Mean-variance allocation and robustness (Version C)
 % Run the whole script. Each column of W is one portfolio, in the same
 % asset order as the prices. All weights and returns are decimals.
-% Requires Optimization Toolbox. The supplied Excel files are read-only.
+% Requires Financial Toolbox and Optimization Toolbox. Excel files are read-only.
 root = fileparts(mfilename('fullpath'));
 addpath(fullfile(root,'functions'));
 dataDir = fullfile(root,'data');
@@ -32,28 +32,27 @@ equity = double(groups == "Equity")';
 gov = double(groups == "Government Bonds")';
 credit = double(groups == "Credit")';
 realAssets = double(groups == "Real Assets")';
-creditB = double(assetNames == "Credit_B")';
-assert(all(equity+gov+credit+realAssets == 1) && sum(creditB) == 1, ...
-    'Unexpected asset group or missing Credit_B.');
+assert(all(equity+gov+credit+realAssets == 1),'Unexpected asset group.');
 
-%% 1a - Base opportunity set and exact Maximum Sharpe
-% Both solvers impose full investment. Only the single-asset caps and
-% the group inequalities change between the two opportunity sets.
+%% 1a - Base opportunity set (Lesson 2, Portfolio object)
+% Use the same moments for both frontiers. Solve Maximum Sharpe directly,
+% so the answer is independent of the number of points used in the plot.
 lb = zeros(N,1);
 ubBase = 0.30 * ones(N,1);
-base = computeFrontier(mu,Sigma,[],[],lb,ubBase,nPoints);
+pBase = makePortfolio(assetNames,mu,Sigma,rf);
+pBase = setBounds(pBase,lb,ubBase);
+base = computeFrontier(pBase,nPoints);
 w_GMV = base.weights(:,1);
-w_MS_base = maxSharpe(mu,Sigma,rf,[],[],lb,ubBase);
+w_MS_base = estimateMaxSharpeRatio(pBase);
+assert(checkFeasibility(pBase,w_MS_base),'Invalid base portfolio.');
 
 %% 1b - Multi-asset mandate
-% In A*w <= b, a lower bound g*w >= L becomes -g*w <= -L.
-% Credit_B is a single asset, so its tighter cap belongs in ub.
-A = [-equity; equity; -gov; -realAssets; realAssets];
-b = [-0.30; 0.55; -0.20; -0.10; 0.30];
-ub = 0.25 * ones(N,1);
-ub(creditB == 1) = 0.15;
-mandate = computeFrontier(mu,Sigma,A,b,lb,ub,nPoints);
-w_MS_mandate = maxSharpe(mu,Sigma,rf,A,b,lb,ub);
+[A,b,ub] = mandate1b(equity,gov,realAssets,assetNames);
+pMandate = setBounds(pBase,lb,ub);
+pMandate = setInequality(pMandate,A,b);
+mandate = computeFrontier(pMandate,nPoints);
+w_MS_mandate = estimateMaxSharpeRatio(pMandate);
+assert(checkFeasibility(pMandate,w_MS_mandate),'Invalid mandate portfolio.');
 
 % Zero slack identifies a binding limit, including long-only bounds.
 constraint = ["Equity min"; "Equity max"; "Government Bonds min"; ...
@@ -62,7 +61,7 @@ slack = [b-A*w_MS_mandate; w_MS_mandate-lb; ub-w_MS_mandate];
 mandateLimits = table(constraint,slack,abs(slack)<=tol, ...
     'VariableNames',{'Constraint','Slack','Binding'});
 
-%% 1c - Historical bootstrap with replacement
+%% 1c - Historical bootstrap with replacement (Lesson 2, resampling lab)
 % Draw whole days to preserve contemporaneous cross-asset dependence.
 % Re-estimate BOTH inputs on each sample, always using the same mandate.
 B = 100;
@@ -74,14 +73,16 @@ for k = 1:B
     R_boot = R_est(rows,:);
     mu_boot = periodsPerYear * mean(R_boot,1)';
     Sigma_boot = periodsPerYear * cov(R_boot);
-    W_boot(:,k) = maxSharpe(mu_boot,Sigma_boot,rf,A,b,lb,ub);
+    % Update only the moments, preserving every constraint from 1b.
+    pBoot = setAssetMoments(pMandate,mu_boot,Sigma_boot);
+    W_boot(:,k) = estimateMaxSharpeRatio(pBoot);
 end
 rng(previousRng);
 
 % Average the optimisers. Convexity of the mandate preserves feasibility.
 w_resampled = mean(W_boot,2);
-assert(all(A*w_resampled <= b+tol) && all(w_resampled >= lb-tol) && ...
-    all(w_resampled <= ub+tol),'Resampled portfolio violates the mandate.');
+assert(all(checkFeasibility(pMandate,[W_boot,w_resampled])), ...
+    'At least one bootstrap portfolio violates the mandate.');
 bootstrapSummary = table(assetNames,w_MS_mandate,w_resampled,std(W_boot,0,2), ...
     'VariableNames',{'Asset','Classical','Resampled','BootstrapStd'});
 
@@ -127,16 +128,7 @@ disp('Realised performance, 2020-2023'); disp(performanceEval);
 %% Weights for the template - keep zero weights and use the exact IDs
 % Join on portfolio and asset rather than assuming fixed Excel row order.
 % The group ID and other exercises are filled in at final consolidation.
-template = readtable(fullfile(dataDir,'Weights_Template_Version_C.xlsx'), ...
-    'Sheet','STATIC_WEIGHTS','TextType','string');
-staticWeights = template(template.Exercise == 1,:);
-[okP,p] = ismember(string(staticWeights.Portfolio_ID),ids);
-[okA,i] = ismember(string(staticWeights.Asset),assetNames);
-assert(all(okP & okA) && height(staticWeights) == numel(W), ...
-    'Unexpected Exercise 1 rows in the template.');
-entries = sub2ind(size(W),i,p);
-assert(numel(unique(entries)) == numel(W),'Duplicate asset/portfolio pair.');
-staticWeights.Weight = W(entries);
+staticWeights = staticWeightRows(dataDir,1,ids,assetNames,W);
 
 %% Figures - express returns, volatility and weights in percent
 labels = ["GMV base","MS base","MS mandate","MS resampled"];
@@ -166,13 +158,3 @@ ylabel('Weight (%)'); grid on;
 title('Dispersion of constrained Maximum Sharpe weights');
 legend('100 bootstrap samples','Original estimate','Location','best');
 hold off;
-
-function result = performanceTable(ids,returns,periodsPerYear,rf)
-% Reported Sharpe uses CAGR, whereas the optimisation uses model means.
-    rows = cell(numel(ids),1);
-    for j = 1:numel(ids)
-        rows{j} = computePerformanceMetrics(returns(:,j),periodsPerYear,rf);
-    end
-    result = [table(ids,'VariableNames',{'Portfolio'}), vertcat(rows{:})];
-    result = renamevars(result,'AnnReturn','CAGR');
-end
