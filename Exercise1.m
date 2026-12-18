@@ -149,7 +149,9 @@ hold off;
 
 plotWeights(assetNames,W,labels,'Exercise 1 - Portfolio weights');
 figure('Name','Exercise 1 - Bootstrap stability');
-boxchart(100*W_boot');
+% Numeric group positions keep a numeric x-axis, so xticks(1:N) and the
+% diamond markers below line up with the boxes (a matrix input uses categories).
+boxchart(repelem((1:N)',B), reshape(100*W_boot',[],1));
 hold on;
 plot(1:N,100*w_MS_mandate,'kd','MarkerFaceColor','k');
 xticks(1:N); xticklabels(assetNames); xtickangle(25);
