@@ -23,6 +23,6 @@ assert(height(staticWeightsAll) == 90,'Expected 90 static weights.');
 %% 4 - Monthly risk-adjusted momentum
 E4_RiskAdjustedMomentum
 
-% Both tables are ready for consolidation once the group ID is known.
+% Both tables are ready for consolidation
 fprintf('\nCompleted all exercises. Static rows: %d. Dynamic rows: %d.\n', ...
     height(staticWeightsAll),height(dynamicWeights4));
