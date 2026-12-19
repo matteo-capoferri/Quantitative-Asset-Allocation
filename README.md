@@ -5,7 +5,7 @@ Exercise 1 studies mean-variance allocation and bootstrap resampling. Exercise 2
 uses the same ten assets to study how confidence in a Black-Litterman view
 affects expected returns and portfolio weights. Exercise 3 compares diversification,
 risk contributions and historical tail losses under one mandate. Exercise 4 backtests a monthly
-risk-adjusted momentum strategy against Equal Weight.
+momentum strategy with constrained equal risk contributions.
 
 ## Run the exercises
 
@@ -25,7 +25,7 @@ Each script can also run independently.
 | 1 | [E1_MeanVariance.m](E1_MeanVariance.m) |
 | 2 | [E2_BlackLitterman.m](E2_BlackLitterman.m) |
 | 3 | [E3_DiversificationAndTailRisk.m](E3_DiversificationAndTailRisk.m) |
-| 4 | [E4_RiskAdjustedMomentum.m](E4_RiskAdjustedMomentum.m) |
+| 4 | [E4_MomentumRiskParity.m](E4_MomentumRiskParity.m) |
 
 Main leaves the results in the MATLAB workspace. It combines the nine static
 portfolios in `staticWeightsAll` (90 rows) and prepares `dynamicWeights4`
@@ -150,26 +150,67 @@ so its share may differ from its volatility share. Individual contributions
 can be negative. Compare one-day ES with drawdowns separately because a
 drawdown can accumulate across several days.
 
-## Exercise 4 - Risk-adjusted momentum
+## Exercise 4 - Momentum and constrained risk parity
 
-Use all 3,290 daily returns from January 2010 through December 2023.
-Start at equal weights until six months of month-end returns and 60 daily
-returns are available. At each month-end, rank assets by six-month total
-return divided by trailing 60-day volatility. Allocate half equally across
-all assets and half equally across the top four. The resulting targets
-are 17.5% for each selected asset and 5% for each remaining asset.
+[E4_MomentumRiskParity.m](E4_MomentumRiskParity.m) runs the in-sample study.
+Monthly scheduling, simulation and diagnostics are in
+[functions/exercise4/](functions/exercise4/). Exercises 3 and 4 share
+[equalRiskWeights.m](functions/equalRiskWeights.m) and
+[maxDiversificationRule.m](functions/maxDiversificationRule.m).
+Only Exercise 3 passes group inequalities to these solvers.
+The previous strategy remains in [alternatives/](alternatives/) for reference.
+Run only the main strategy for the submitted weights.
 
-Targets apply from the next trading day. Both portfolios drift between
-monthly rebalances. Charge 10 basis points times the sum of absolute
-changes in consecutive targets, with no initial charge.
+1. Rebalance to equal weights monthly until the first signal on 31 January 2011.
+2. At month-end m, rank the ten assets by the return from m-12 to m-1
+   (Lesson 5). Keep the top five. Use original column order to break ties.
+3. Estimate covariance from 126 daily returns through the formation date.
+   Blend the sample covariance equally with its diagonal, preserving
+   variances and halving correlations. This extends the Lesson 2 idea
+   of mean shrinkage to covariance estimation.
+   Minimise squared deviations from equal relative risk contributions
+   with long-only weights, full investment and a 35% cap. A binding cap
+   can prevent exact equality. All other assets receive zero.
+4. Apply each target on the next trading day. Holdings drift within the
+   month. Costs are 10 bps times the sum of absolute changes in targets.
+   Initial entry is free. The drift-based cost is a separate sensitivity.
 
-| Output | Contents |
+### Outputs and robustness
+
+| Variable | Contents |
 | --- | --- |
-| `performance4` | Equal Weight, gross and net performance. |
-| `diagnostics4` | Formation and effective dates, turnover and concentration. |
-| `drivers4` | Annualised arithmetic contributions to gross active return. |
-| `sensitivityTable4` | Net results when changing the lookback or the number of selected assets. |
-| `dynamicWeights4` | Ten rows per effective date for the DYNAMIC_WEIGHTS sheet. |
+| `performance4` | Full-period returns and risk for the strategy and benchmarks. |
+| `results4` | Net daily returns, calendar years, active period, 2010-2019 and 2020-2023. |
+| `diagnostics4` | Dates, turnover, concentration and maximum absolute risk share deviation from 20%. |
+| `drivers4` | Asset contributions to annualised arithmetic gross return and group exposures. |
+| `sensitivityTable4` | Change one input at a time, double costs or include drift in turnover. |
+| `windows4` | 34-month windows from the first signal, matching the hidden test horizon. |
+| `dynamicWeights4` | 168 monthly decisions, each with all ten assets and a blank Group_ID. |
+
+The 126-day window and 50% shrinkage were chosen during development using the available
+2010-2023 data. A shorter window adapts faster but can increase turnover.
+The original 252-day comparison uses raw covariance and the same monthly
+equal-weight warm-up. Compare 40% and 60% shrinkage as well. Check
+the adjacent 105- and 147-day windows, top 4 and 6, and 11-1 and 13-1
+signals. The subperiods and overlapping windows are in-sample diagnostics.
+The report should disclose parameter selection and sensitivity.
+
+### Hidden period
+
+Freeze [strategyParameters4.m](functions/exercise4/strategyParameters4.m)
+and the implementation at submission. After release, put the official
+`Exam_Asset_Prices_HiddenOOS.xlsx` in `data/`. Confirm the first sheet contains
+the ten price series. Check continuity with 29 December 2023 before use.
+A shared closing date allows the function to align the index levels.
+Without overlap, independently rebased series require a linking observation.
+
+```matlab
+[performanceOOS,dynamicWeightsOOS] = E4_HiddenOOS();
+```
+
+The function carries history and December targets into January, including
+the first rebalance cost. Append the 340 new rows to DYNAMIC_WEIGHTS and
+fill Group_ID. The supplied workbook remains unchanged.
 
 ## Consistency checks
 

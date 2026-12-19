@@ -17,7 +17,6 @@ assert(T == 2350 && N == 10,'Unexpected estimation sample.');
 muDaily = mean(R_est,1)';
 covDaily = cov(R_est);
 Sigma = periodsPerYear * covDaily;
-assetVol = sqrt(diag(Sigma));
 
 mapping = readtable(fullfile(dataDir,'Exam_Asset_Mapping.xlsx'),'Sheet','Mapping');
 [found,idx] = ismember(assetNames,string(mapping.Asset));
@@ -39,10 +38,7 @@ ub = 0.25 * ones(N,1);
 %% 3a - Most Diversified Portfolio (Lesson 3)
 % With asset volatilities in place of expected returns and rf = 0, the
 % Sharpe objective becomes the diversification ratio (w'*assetVol)/sigmaP.
-pRisk = makePortfolio(assetNames,assetVol,Sigma,0);
-pRisk = setBounds(pRisk,lb,ub);
-pRisk = setInequality(pRisk,A,b);
-wMDP = estimateMaxSharpeRatio(pRisk);
+[wMDP,pRisk] = maxDiversificationRule(Sigma,ub,assetNames,A,b);
 
 %% 3a - Minimum historical Expected Shortfall at 95% (Lesson 6)
 % All limits are part of the linear program, including the group constraints.
@@ -50,30 +46,12 @@ wMDP = estimateMaxSharpeRatio(pRisk);
 
 %% 3a - Constrained Equal Risk Contribution (Lesson 5)
 % The mandate may prevent exact equality. Minimise squared deviations from 1/N.
-rrc = @(w) (w .* (Sigma*w)) / (w' * Sigma * w);
-ercObjective = @(w) sum((rrc(w)-1/N).^2);
-options = optimoptions('fmincon','Algorithm','sqp','Display','off', ...
-    'ConstraintTolerance',1e-10,'OptimalityTolerance',1e-10, ...
-    'StepTolerance',1e-12,'MaxIterations',2000);
-
 % This objective is nonconvex. Try equal weights, the other two allocations
 % and a 12.5% tilt towards each asset. All starts use estimation data only.
 wEW = ones(N,1)/N;
 starts = [wEW, wMDP, wMinES, 0.875*wEW + 0.125*eye(N)];
 assert(all(checkFeasibility(pRisk,starts)),'Invalid ERC starting point.');
-ercLoss = inf(size(starts,2),1);
-solutions = zeros(size(starts));
-for j = 1:size(starts,2)
-    [wTry,value,flag] = fmincon(ercObjective,starts(:,j),A,b, ...
-        ones(1,N),1,lb,ub,[],options);
-    if flag > 0 && checkFeasibility(pRisk,wTry)
-        solutions(:,j) = wTry;
-        ercLoss(j) = value;
-    end
-end
-[ercError,best] = min(ercLoss);
-assert(isfinite(ercError),'No feasible ERC solution converged.');
-wERC = solutions(:,best);
+[wERC,ercError,ercObjective] = equalRiskWeights(Sigma,ub,starts,A,b);
 
 %% 3b - Compare weights and risk on the estimation sample
 ids3 = ["E3_MDP"; "E3_ERC"; "E3_MINES"];

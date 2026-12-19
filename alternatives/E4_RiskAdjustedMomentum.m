@@ -1,7 +1,7 @@
 %% Exercise 4 - Momentum corretto per la volatilita (Version C)
 % Eseguire lo script completo. Il template Excel rimane invariato.
 % Per il quarto esercizio usiamo tutta la serie storica, senza split nel 2019.
-root = fileparts(mfilename('fullpath'));
+root = fileparts(fileparts(mfilename('fullpath')));
 addpath(fullfile(root,'functions'));
 D = load_asset_data(fullfile(root,'data','Exam_Asset_Prices.xlsx'),'Sheet1');
 assert(D.N == 10 && D.T == 3290 && D.priceDates(1) == datetime(2010,1,4) && ...

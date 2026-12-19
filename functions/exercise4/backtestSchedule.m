@@ -14,8 +14,10 @@ function B = backtestSchedule(retDates,R,effectiveDates,W,costRate)
     assert(all(found) && all(diff(loc) > 0),'Effective dates must be increasing return dates.');
     T = numel(retDates);
     M = size(W,1);
+    assert(loc(1)==1 && M==numel(loc) && size(R,1)==T && size(W,2)==size(R,2));
 
     gross = nan(T,1);
+    contributions = zeros(size(R));
     turnover = zeros(M,1);
     turnoverTarget = zeros(M,1);
     held = [];
@@ -32,7 +34,8 @@ function B = backtestSchedule(retDates,R,effectiveDates,W,costRate)
             lastDay = T;
         end
         for t = loc(m):lastDay
-            gross(t) = held * R(t,:)';
+            contributions(t,:) = held .* R(t,:);
+            gross(t) = sum(contributions(t,:));
             held = held .* (1 + R(t,:));
             held = held / sum(held);
         end
@@ -42,11 +45,12 @@ function B = backtestSchedule(retDates,R,effectiveDates,W,costRate)
     cost(loc(2:end)) = costRate * turnoverTarget(2:end);
     net = gross - cost;
 
-    first = loc(1);
-    B.dates = retDates(first:end);
-    B.gross = gross(first:end);
-    B.net = net(first:end);
-    B.cost = cost(first:end);
+    assert(all(isfinite(net)) && cost(1)==0 && abs(sum(cost)-costRate*sum(turnoverTarget))<1e-10);
+    B.dates = retDates;
+    B.gross = gross;
+    B.net = net;
+    B.cost = cost;
+    B.contributions = contributions;
     B.turnover = turnover;
     B.turnoverTarget = turnoverTarget;
 end

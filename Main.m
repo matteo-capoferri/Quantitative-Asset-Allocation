@@ -20,8 +20,8 @@ E3_DiversificationAndTailRisk
 staticWeightsAll = [staticWeights; staticWeights2; staticWeights3];
 assert(height(staticWeightsAll) == 90,'Expected 90 static weights.');
 
-%% 4 - Monthly risk-adjusted momentum
-E4_RiskAdjustedMomentum
+%% 4 - Monthly momentum and constrained risk parity
+E4_MomentumRiskParity
 
 % Both tables are ready for consolidation
 fprintf('\nCompleted all exercises. Static rows: %d. Dynamic rows: %d.\n', ...

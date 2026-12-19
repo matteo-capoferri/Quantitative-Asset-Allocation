@@ -1,0 +1,13 @@
+function rows = dynamicRows4(S,names)
+% Manteniamo anche i pesi nulli. Group_ID va completato al consolidamento.
+    [M,N] = size(S.weights);
+    assert(numel(unique(string(names))) == N && all(S.effectiveDates>S.formationDates));
+    assert(numel(unique(dateshift(S.effectiveDates,'start','month'))) == M);
+    % Il trasposto raggruppa i dieci asset di ogni data prima di reshape.
+    rows = table(strings(M*N,1),repmat("C",M*N,1),repmat("E4_STRATEGY",M*N,1), ...
+        repelem(S.formationDates,N),repelem(S.effectiveDates,N), ...
+        repmat(string(names(:)),M,1),reshape(S.weights',[],1), ...
+        'VariableNames',{'Group_ID','Version','Strategy_ID','Formation_Date', ...
+        'Effective_From','Asset','Weight'});
+    assert(all(abs(sum(reshape(rows.Weight,N,M),1)-1)<1e-9));
+end
