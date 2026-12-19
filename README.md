@@ -4,23 +4,36 @@ MATLAB project for Computational Finance, Asset Management (2026/27, Version C).
 Exercise 1 studies mean-variance allocation and bootstrap resampling. Exercise 2
 uses the same ten assets to study how confidence in a Black-Litterman view
 affects expected returns and portfolio weights. Exercise 3 compares diversification,
-risk contributions and historical tail losses under one mandate.
+risk contributions and historical tail losses under one mandate. Exercise 4 backtests a monthly
+risk-adjusted momentum strategy against Equal Weight.
 
 ## Run the exercises
 
 Use MATLAB with Financial Toolbox (`Portfolio`) and Optimization Toolbox
 (`quadprog`, `fmincon`, `linprog`). Exercise 3 also uses Statistics and Machine
 Learning Toolbox (`norminv`, `normpdf`). Set the MATLAB Current Folder to the repository root.
-Each script runs independently.
+Run [Main.m](Main.m) to execute all four exercises in order.
 
 ```matlab
-Exercise1
-Exercise2
-Exercise3
+Main
 ```
 
-All scripts add [functions/](functions/) to the MATLAB path and read the price
-series, asset mapping and Version C weights template from [data/](data/).
+Each script can also run independently.
+
+| Exercise | MATLAB script |
+| --- | --- |
+| 1 | [E1_MeanVariance.m](E1_MeanVariance.m) |
+| 2 | [E2_BlackLitterman.m](E2_BlackLitterman.m) |
+| 3 | [E3_DiversificationAndTailRisk.m](E3_DiversificationAndTailRisk.m) |
+| 4 | [E4_RiskAdjustedMomentum.m](E4_RiskAdjustedMomentum.m) |
+
+Main leaves the results in the MATLAB workspace. It combines the nine static
+portfolios in `staticWeightsAll` (90 rows) and prepares `dynamicWeights4`
+(1,680 rows). Fill in the group ID when consolidating the workbook.
+The scripts leave the Excel files unchanged.
+
+Each script adds [functions/](functions/) to the MATLAB path and reads
+its inputs from [data/](data/).
 Keep the original file and sheet names. The exercise specifications are in
 [docs/](docs/).
 
@@ -49,14 +62,14 @@ The bootstrap samples whole daily return vectors with replacement and uses
 
 ## Data and evaluation
 
-All scripts calculate simple returns before splitting the price history. Each
+Exercises 1-3 calculate simple returns before splitting the price history. Each
 return belongs to its ending date, so the first evaluation return uses the
 30 December 2019 closing level.
 
 | Period | Dates | Daily returns | Use |
 | --- | --- | ---: | --- |
 | Estimation | 4 Jan 2010 – 30 Dec 2019 | 2,350 | Estimate annual means and covariances, then construct the portfolios. |
-| Evaluation | 6 Jan 2020 – 29 Dec 2023 | 940 | Apply the same four weight vectors without re-estimation. |
+| Evaluation | 6 Jan 2020 – 29 Dec 2023 | 940 | Keep each Exercise 1-3 portfolio fixed without re-estimation. |
 
 Annualisation uses 252 trading days and a zero risk-free rate. The optimiser
 uses the arithmetic expected return. Reported realised Sharpe uses CAGR
@@ -80,7 +93,7 @@ the group workbook, fill in the group ID and transfer the decimal weights from
 
 ## Exercise 2 — Black-Litterman allocation
 
-[Exercise2.m](Exercise2.m) infers equilibrium returns from
+[E2_BlackLitterman.m](E2_BlackLitterman.m) infers equilibrium returns from
 `BL_Reference_Weights_C.xlsx` and a 5% annual market premium. It sets
 `tau = 1/T`, where T is the number of estimation returns. The three views
 target a 4% excess return on RealAsset_B, a 1 percentage point spread of
@@ -108,7 +121,7 @@ from BL reflect both the mandate and the model.
 
 ## Exercise 3 - Tail risk versus risk diversification
 
-[Exercise3.m](Exercise3.m) applies the same long-only, fully invested mandate
+[E3_DiversificationAndTailRisk.m](E3_DiversificationAndTailRisk.m) applies the same long-only, fully invested mandate
 to three portfolios. Each asset is capped at 25%. Equity must reach 30%,
 credit cannot exceed 30%, and government bonds plus real assets must reach 25%.
 
@@ -137,9 +150,30 @@ so its share may differ from its volatility share. Individual contributions
 can be negative. Compare one-day ES with drawdowns separately because a
 drawdown can accumulate across several days.
 
+## Exercise 4 - Risk-adjusted momentum
+
+Use all 3,290 daily returns from January 2010 through December 2023.
+Start at equal weights until six months of month-end returns and 60 daily
+returns are available. At each month-end, rank assets by six-month total
+return divided by trailing 60-day volatility. Allocate half equally across
+all assets and half equally across the top four. The resulting targets
+are 17.5% for each selected asset and 5% for each remaining asset.
+
+Targets apply from the next trading day. Both portfolios drift between
+monthly rebalances. Charge 10 basis points times the sum of absolute
+changes in consecutive targets, with no initial charge.
+
+| Output | Contents |
+| --- | --- |
+| `performance4` | Equal Weight, gross and net performance. |
+| `diagnostics4` | Formation and effective dates, turnover and concentration. |
+| `drivers4` | Annualised arithmetic contributions to gross active return. |
+| `sensitivityTable4` | Net results when changing the lookback or the number of selected assets. |
+| `dynamicWeights4` | Ten rows per effective date for the DYNAMIC_WEIGHTS sheet. |
+
 ## Consistency checks
 
-After running all three scripts in the same workspace, these checks compare the
+After running Main or the first three scripts in the same workspace, these checks compare the
 shared benchmark, the confidence change and the template row counts.
 
 ```matlab
