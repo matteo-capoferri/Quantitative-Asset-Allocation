@@ -29,8 +29,12 @@ Each script can also run independently.
 
 Main leaves the results in the MATLAB workspace. It combines the nine static
 portfolios in `staticWeightsAll` (90 rows) and prepares `dynamicWeights4`
-(1,680 rows). Fill in the group ID when consolidating the workbook.
+(1,680 rows).
 The scripts leave the Excel files unchanged.
+
+Then run [ExportResults.m](ExportResults.m) to create `output/Group17_Weights.xlsx`
+from the official template and save every figure as a PNG. It checks sums, dates,
+duplicates and template order, then reads the workbook back.
 
 Each script adds [functions/](functions/) to the MATLAB path and reads
 its inputs from [data/](data/).

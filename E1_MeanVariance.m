@@ -156,7 +156,7 @@ hold on;
 plot(1:N,100*w_MS_mandate,'kd','MarkerFaceColor','k');
 xticks(1:N); xticklabels(assetNames); xtickangle(25);
 set(gca,'TickLabelInterpreter','none');
-ylabel('Weight (%)'); grid on;
+ylabel('Weight (%)'); ylim([-1 27]); grid on;
 title('Dispersion of constrained Maximum Sharpe weights');
 legend('100 bootstrap samples','Original estimate','Location','best');
 hold off;

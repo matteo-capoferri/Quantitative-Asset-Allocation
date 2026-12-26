@@ -121,11 +121,13 @@ for j = 2:3
         attribution = attributionMinES;
     end
     nexttile;
-    bar(100*[attribution.VolatilityShare,attribution.VaRShare]);
+    shares = 100*[attribution.VolatilityShare,attribution.VaRShare];
+    bar(shares);
+    ylim([0 1.15*max(shares,[],'all')]);
     yline(100/N,'k--','Equal share','HandleVisibility','off');
     set(gca,'XTick',1:N,'XTickLabel',assetNames,'TickLabelInterpreter','none');
     ylabel('Risk share (%)'); title(labels3(j)); grid on;
-    legend('Volatility','Gaussian VaR 95%','Location','best');
+    legend('Volatility','Gaussian VaR 95%','Location','eastoutside');
 end
 
 % Include initial wealth in the running peak, as in computePerformanceMetrics.
