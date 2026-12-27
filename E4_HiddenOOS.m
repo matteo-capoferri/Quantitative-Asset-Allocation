@@ -1,6 +1,8 @@
 function [performanceOOS,dynamicWeightsOOS] = E4_HiddenOOS(hiddenFile)
-% Eseguire solo dopo il rilascio del test, con prezzi sulla stessa scala.
-% Se i prezzi sono ribasati serve almeno una data comune per raccordarli.
+% Eseguire solo dopo il rilascio del test. Tre formati dei prezzi ammessi:
+% 1) data comune 29/12/2023: raccordo esatto su quella data;
+% 2) nessuna data comune ma stessa scala: i livelli proseguono la serie;
+% 3) indici ribasati a 100 il 2/1/2024: vedi la regola fissata qui sotto.
     root = fileparts(mfilename('fullpath'));
     addpath(fullfile(root,'functions'),fullfile(root,'functions','exercise4'));
     if nargin == 0
@@ -18,9 +20,22 @@ function [performanceOOS,dynamicWeightsOOS] = E4_HiddenOOS(hiddenFile)
     if ~isempty(overlap)
         prices = prices.*(train.prices(end,:)./prices(overlap,:));
     else
-        warning('Nessuna data comune. Verificare che gli indici siano sulla stessa scala.');
-        assert(test.priceDates(1)>cutoff && ~all(abs(prices(1,:)-100)<1e-8), ...
-            'Controllare sovrapposizione o ribasamento dei prezzi OOS.');
+        assert(test.priceDates(1)==datetime(2024,1,2),'La serie OOS deve iniziare il 2/1/2024.');
+        if all(abs(prices(1,:)-100)<1e-8)
+            % Il rendimento del 2 gennaio non e' osservabile. Regola fissata
+            % prima del rilascio: vale zero per tutti gli asset, quindi il
+            % livello del 2 gennaio coincide con quello del 29 dicembre.
+            % Il costo del ribilanciamento di gennaio resta addebitato.
+            warning('E4:rebased',['Prezzi ribasati a 100: rendimento del 2/1/2024 ' ...
+                'posto a zero. Dichiararlo nella nota OOS.']);
+            prices = prices.*(train.prices(end,:)/100);
+        else
+            % Il massimo movimento giornaliero nel campione e' circa 23%.
+            jump = max(abs(prices(1,:)./train.prices(end,:)-1));
+            assert(jump<0.30,['Scala dei prezzi OOS diversa dal campione ' ...
+                '(salto %.0f%%). Serve una data comune.'],100*jump);
+            fprintf('Nessuna data comune, stessa scala. Salto massimo il 2/1/2024: %.2f%%.\n',100*jump);
+        end
     end
     use = test.priceDates>cutoff & test.priceDates<=datetime(2026,10,30);
     assert(any(use) && test.priceDates(find(use,1))==datetime(2024,1,2) && ...

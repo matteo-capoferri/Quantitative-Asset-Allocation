@@ -206,15 +206,23 @@ and the implementation at submission. After release, put the official
 `Exam_Asset_Prices_HiddenOOS.xlsx` in `data/`. Confirm the first sheet contains
 the ten price series. Check continuity with 29 December 2023 before use.
 A shared closing date allows the function to align the index levels.
-Without overlap, independently rebased series require a linking observation.
+Without overlap, levels on the same scale continue the series. If all indices restart
+at 100 on 2 January 2024, that day's return is unobservable: the rule, fixed before the
+release, sets it to zero for every asset and still charges the January rebalance.
+Disclose this in the OOS note. Any other change of scale stops the function.
 
 ```matlab
 [performanceOOS,dynamicWeightsOOS] = E4_HiddenOOS();
 ```
 
 The function carries history and December targets into January, including
-the first rebalance cost. Append the 340 new rows to DYNAMIC_WEIGHTS and
-fill Group_ID. The supplied workbook remains unchanged.
+the first rebalance cost. After Main, this command saves the updated workbook with the
+340 new rows. The supplied template remains unchanged.
+
+```matlab
+exportWeights('data/Weights_Template_Version_C.xlsx','output/Group17_Weights.xlsx', ...
+    "Group17",staticWeightsAll,[dynamicWeights4;dynamicWeightsOOS]);
+```
 
 ## Consistency checks
 
