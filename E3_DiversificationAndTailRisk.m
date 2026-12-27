@@ -124,17 +124,18 @@ for j = 2:3
     shares = 100*[attribution.VolatilityShare,attribution.VaRShare];
     bar(shares);
     ylim([0 1.15*max(shares,[],'all')]);
-    yline(100/N,'k--','Equal share','HandleVisibility','off');
+    yline(100/N,'k--');
     set(gca,'XTick',1:N,'XTickLabel',assetNames,'TickLabelInterpreter','none');
     ylabel('Risk share (%)'); title(labels3(j)); grid on;
-    legend('Volatility','Gaussian VaR 95%','Location','eastoutside');
+    legend('Volatility','Gaussian VaR 95%','Equal share','Location','eastoutside');
 end
 
 % Include initial wealth in the running peak, as in computePerformanceMetrics.
 wealth3 = cumprod([ones(1,3); 1+returnsEval3],1);
 drawdown3 = wealth3./cummax(wealth3,1) - 1;
 figure('Name','Exercise 3 - Evaluation drawdowns');
-plot([D.retDates(end); D.allRetDates(idxEval)],100*drawdown3,'LineWidth',1.2);
+evalDates3 = [D.retDates(end); D.allRetDates(idxEval)];
+plot(evalDates3,100*drawdown3,'LineWidth',1.2); xlim(evalDates3([1 end]));
 ylabel('Drawdown (%)'); title('Fixed portfolios, 2020-2023'); grid on;
 legend(labels3,'Location','best');
 

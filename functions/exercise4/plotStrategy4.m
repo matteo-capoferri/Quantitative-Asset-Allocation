@@ -16,7 +16,9 @@ function plotStrategy4(D,results,S,B)
     colors = [8 48 107; 33 113 181; 107 174 214; 189 215 231; 0 109 44; ...
         116 196 118; 217 72 1; 253 174 107; 84 39 143; 188 189 220]/255;
     for j = 1:numel(h), h(j).FaceColor = colors(j,:); end
+    xlim(D.priceDates([1 end]));
     ylabel('Weight (%)'); legend(D.names,'Interpreter','none','Location','eastoutside');
     nexttile; bar(S.effectiveDates,100*B.turnoverTarget); grid on
+    xlim(D.priceDates([1 end]));
     ylabel('Turnover (%)');
 end
