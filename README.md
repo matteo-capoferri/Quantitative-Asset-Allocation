@@ -36,6 +36,12 @@ Then run [ExportResults.m](ExportResults.m) to create `output/Group17_Weights.xl
 from the official template and save every figure as a PNG. It checks sums, dates,
 duplicates and template order, then reads the workbook back.
 
+[ReportDiagnostics.m](ReportDiagnostics.m) prints the extra figures quoted in
+`report/Group17_Report.pdf`: single assets, VaR exceedances, the bootstrap of the Sharpe
+gap and the average of nine neighbouring rules. It changes no weights or parameters.
+It also runs [checkNoLookAhead.m](functions/exercise4/checkNoLookAhead.m), which recomputes
+every active allocation from past prices only and repeats the strategy with random future prices.
+
 Each script adds [functions/](functions/) to the MATLAB path and reads
 its inputs from [data/](data/).
 Keep the original file and sheet names. The exercise specifications are in
