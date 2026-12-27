@@ -20,6 +20,7 @@ performance4 = results4.full;
 disp(performance4)
 disp('2010-2019'); disp(results4.early)
 disp('2020-2023'); disp(results4.recent)
+disp('Dal primo segnale momentum, escluso il periodo iniziale EW'); disp(results4.afterWarmup)
 
 %% 4c - Rischio, concentrazione, costi e sensibilita dei parametri
 diagnostics4 = table(S4.formationDates,S4.effectiveDates,B4.turnoverTarget, ...
@@ -27,6 +28,10 @@ diagnostics4 = table(S4.formationDates,S4.effectiveDates,B4.turnoverTarget, ...
     'VariableNames',{'Formation_Date','Effective_From','Turnover','TradedWithDrift', ...
     'MaxWeight','EffectiveHoldings','MaxRiskShareError'});
 drivers4 = describeStrategy4(D4,S4,B4,dataDir);
+% Pesi medi sui mesi attivi. Contributi additivi sulla media aritmetica
+% lorda di tutto il campione, incluso il periodo iniziale a pesi uniformi.
+fprintf('Media aritmetica annua lorda %.2f%%, CAGR lordo %.2f%%.\n', ...
+    100*sum(drivers4.assets.GrossContribution),100*performance4.CAGR(end));
 disp(drivers4.assets); disp(drivers4.groups)
 sensitivityTable4 = strategySensitivity4(D4,params4,S4,B4);
 disp(sensitivityTable4)

@@ -113,10 +113,27 @@ assert(size(R_eval,1) == 940,'Unexpected evaluation sample.');
 performanceEst2 = performanceTable(ids2,D.R*W2,periodsPerYear,rf);
 performanceEval2 = performanceTable(ids2,R_eval*W2,periodsPerYear,rf);
 
+% Lesson 4: apply the same view matrix to annual arithmetic excess returns.
+% Evaluation data enter only after the portfolios have been fixed.
+muEval2 = periodsPerYear * mean(R_eval,1)' - rf;
+viewValues.Realised2020_23 = P * muEval2;
+
+% High confidence minus baseline. Contributions add up to the difference
+% in annual arithmetic means. Realised Sharpe still uses CAGR above.
+deltaW2 = wHigh - wBase;
+contrib2 = deltaW2 .* muEval2;
+confidenceImpact2 = table(assetNames,100*deltaW2,100*muEval2,100*contrib2, ...
+    'VariableNames',{'Asset','WeightChangePP','AnnualMeanPct','ContributionPP'});
+gap2 = periodsPerYear * mean(R_eval*wHigh - R_eval*wBase);
+assert(abs(sum(contrib2)-gap2) < tol,'Inconsistent BL return attribution.');
+
 % Only the two BL portfolios belong to the Exercise 2 template rows.
 staticWeights2 = staticWeightRows(dataDir,2,ids2(3:4),assetNames,[wBase,wHigh]);
 disp('Annual excess returns'); disp(posteriorReturns);
-disp('View targets and posterior values'); disp(viewValues);
+disp('Annual views and realised arithmetic means (decimals)'); disp(viewValues);
+disp('High confidence minus baseline, 2020-2023'); disp(confidenceImpact2);
+fprintf('Annual mean difference %.3f pp, of which equity %.3f pp.\n', ...
+    100*gap2,100*equity*contrib2);
 disp('Portfolio weights'); disp(weights2);
 disp('Active weights relative to the reference'); disp(activeWeights);
 disp('Construction diagnostics by model'); disp(construction2);

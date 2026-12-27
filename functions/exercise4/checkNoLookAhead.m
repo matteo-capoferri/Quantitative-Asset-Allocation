@@ -18,7 +18,7 @@ function maxError = checkNoLookAhead(D,p,S)
         errors(k) = max(abs(w' - S.weights(j,:)));
     end
     maxError = max(errors);
-    assert(maxError < 1e-5,'Recomputed weights differ: %.2e.',maxError);
+    assert(maxError < 1e-6,'Recomputed weights differ: %.2e.',maxError);
 
     previousRng = rng;
     restore = onCleanup(@() rng(previousRng));

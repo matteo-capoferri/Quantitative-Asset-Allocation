@@ -43,6 +43,7 @@ disp(table(ids,equityRisk,peak,trough,exceed95,exceed99))
 
 %% Exercise 4: is the advantage over Equal Weight distinguishable from noise?
 % Paired circular block bootstrap of the daily net returns, 21-day blocks.
+% The two rules are fixed. This interval excludes parameter selection risk.
 sharpe = @(r) (prod(1+r,1).^(252/size(r,1))-1)./(std(r,0,1)*sqrt(252));
 X = results4.net(:,[1 2]); T4 = size(X,1); nBlocks = ceil(T4/21);
 previousRng = rng; rng(2026,'twister');
@@ -58,7 +59,7 @@ fprintf('Sharpe gap vs EW %.3f, 95%% interval [%.3f, %.3f], share below zero %.1
     s(1)-s(2),quantile(gap,[0.025 0.975]),100*mean(gap<=0));
 
 %% Exercise 4: average of nine neighbouring rules (K = 4-6, lookback = 11-13)
-% A robustness check only. The submitted rule stays K = 5 and lookback = 12.
+% This is a separate portfolio, not a forecast of the submitted rule's Sharpe.
 Wmean = zeros(size(S4.weights));
 for K = 4:6
     for L = 11:13
