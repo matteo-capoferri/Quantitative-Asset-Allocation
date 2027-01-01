@@ -6,7 +6,7 @@ function [performanceOOS,dynamicWeightsOOS] = E4_HiddenOOS(hiddenFile)
     root = fileparts(mfilename('fullpath'));
     addpath(fullfile(root,'functions'),fullfile(root,'functions','exercise4'));
     if nargin == 0
-        hiddenFile = fullfile(root,'data','Exam_Asset_Prices_HiddenOOS.xlsx');
+        hiddenFile = fullfile(root,'data','Exam_Asset_Prices_Updated.xlsx');
     end
     train = load_asset_data(fullfile(root,'data','Exam_Asset_Prices.xlsx'),'Sheet1');
     sheets = sheetnames(hiddenFile);
@@ -38,7 +38,10 @@ function [performanceOOS,dynamicWeightsOOS] = E4_HiddenOOS(hiddenFile)
         end
     end
     use = test.priceDates>cutoff & test.priceDates<=datetime(2026,10,30);
-    assert(any(use) && test.priceDates(find(use,1))==datetime(2024,1,2) && ...
+    % Il file aggiornato passa dal 29/12/2023 al 4/1/2024. Usiamo la
+    % prima seduta osservata, senza inserire rendimenti artificiali.
+    assert(any(use) && ismember(test.priceDates(find(use,1)), ...
+        [datetime(2024,1,2),datetime(2024,1,4)]) && ...
         test.priceDates(find(use,1,'last'))==datetime(2026,10,30),'Periodo OOS incompleto.');
 
     % La prima variazione usa il livello del 29 dicembre. Fare il backtest
@@ -55,6 +58,7 @@ function [performanceOOS,dynamicWeightsOOS] = E4_HiddenOOS(hiddenFile)
         [B.gross(B.dates>cutoff),B.net(B.dates>cutoff)],252,0);
     rows = dynamicRows4(S,train.names);
     dynamicWeightsOOS = rows(rows.Effective_From>cutoff,:);
+    dynamicWeightsOOS.Group_ID(:) = "Group17";
     assert(height(dynamicWeightsOOS)==340,'Attesi 34 mesi e 10 asset.');
     disp(performanceOOS)
 end
